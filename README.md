@@ -292,6 +292,27 @@ The migration runner:
 
 This approach avoids relying on manually recreating the database whenever the application schema changes.
 
+### Populating the database
+
+Marquee includes a `seed.sql` script containing sample catalogue data for testing and demonstration.
+
+After the database schema has been initialized by the migration runner, populate the database with:
+
+```bash
+sqlite3 data/marquee.db < seed.sql
+```
+
+The seed script inserts:
+- 24 films
+- 8 genres
+- 45 film–genre associations
+- 30 cinema screenings
+
+The script uses explicit IDs and conflict handling, making it safe to execute more than once without creating duplicate records.
+
+If using a custom database location configured through `MARQUEE_DB`, execute the seed script against that database file instead.
+
+
 ## Using the application
 
 The browser interface provides the following main pages:
