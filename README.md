@@ -328,6 +328,8 @@ The film collection and film detail routes support content negotiation.
 
 For example, a browser can request HTML:
 
+When no `Accept` header is supplied, the API defaults to `application/json`.
+
 ```bash
 curl -H "Accept: text/html" http://localhost:8080/films
 ```
