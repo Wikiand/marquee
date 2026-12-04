@@ -2,18 +2,18 @@ package com.marquee;
 
 import com.marquee.database.Database;
 import com.marquee.handler.FilmHandler;
-import com.marquee.handler.HomeHandler;
 import com.marquee.handler.GenreHandler;
+import com.marquee.handler.HomeHandler;
 import com.marquee.handler.ScreeningHandler;
 import com.marquee.http.RequestLoggingFilter;
-import com.marquee.web.StaticResourceHandler;
-import com.marquee.web.TemplateRenderer;
 import com.marquee.repository.FilmRepository;
 import com.marquee.repository.GenreRepository;
 import com.marquee.repository.ScreeningRepository;
 import com.marquee.service.FilmService;
 import com.marquee.service.GenreService;
 import com.marquee.service.ScreeningService;
+import com.marquee.web.StaticResourceHandler;
+import com.marquee.web.TemplateRenderer;
 import com.sun.net.httpserver.HttpContext;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
@@ -24,9 +24,7 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.sql.Connection;
-import java.sql.ResultSet;
-import java.sql.Statement;
+import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 
 public final class Main {
@@ -50,9 +48,27 @@ public final class Main {
         Database database = new Database(databasePath);
         database.initialize();
 
-        HttpServer server = HttpServer.create(
-            new InetSocketAddress("0.0.0.0", 8080), 0
+        HttpServer server = createServer(
+            database,
+            new InetSocketAddress("0.0.0.0", 8080),
+            Executors.newFixedThreadPool(8)
         );
+
+        server.start();
+
+        System.out.println("Marquee listening on http://localhost:8080");
+        System.out.println(
+            "Database: " + databasePath.toAbsolutePath()
+        );
+    }
+
+    static HttpServer createServer(
+            Database database,
+            InetSocketAddress address,
+            Executor executor
+    ) throws IOException {
+
+        HttpServer server = HttpServer.create(address, 0);
 
         createLoggedContext(server, "/health", exchange -> {
             try {
@@ -82,7 +98,6 @@ public final class Main {
 
         TemplateRenderer templateRenderer = new TemplateRenderer();
 
-
         GenreRepository genreRepository =
             new GenreRepository(database);
         GenreService genreService =
@@ -109,6 +124,7 @@ public final class Main {
                 templateRenderer
             )
         );
+
         createLoggedContext(
             server,
             "/screenings",
@@ -135,13 +151,8 @@ public final class Main {
             )
         );
 
-        server.setExecutor(Executors.newFixedThreadPool(8));
-        server.start();
-
-        System.out.println("Marquee listening on http://localhost:8080");
-        System.out.println(
-            "Database: " + databasePath.toAbsolutePath()
-        );
+        server.setExecutor(executor);
+        return server;
     }
 
     private static HttpContext createLoggedContext(
